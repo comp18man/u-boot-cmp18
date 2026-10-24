@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-2.0+
+
+/*
+ * Kirkwood U-Boot sets up MBus windows for the first PCIe port only,
+ * ft_board_setup() enables pcie1 again in the tree handed to the kernel
+ */
+&pcie1 {
+	status = "disabled";
+};

@@ -567,9 +567,11 @@ static int usb_kbd_probe_dev(struct usb_device *dev, unsigned int ifnum)
 
 	/*
 	 * Apple and Keychron keyboards do not report the device state. Reports
-	 * are only returned during key presses.
+	 * are only returned during key presses. The interrupt queue doesn't
+	 * test the state, and polling needs it created.
 	 */
-	if (quirks & USB_HID_QUIRK_POLL_NO_REPORT_IDLE) {
+	if (!IS_ENABLED(CONFIG_SYS_USB_EVENT_POLL_VIA_INT_QUEUE) &&
+	    (quirks & USB_HID_QUIRK_POLL_NO_REPORT_IDLE)) {
 		debug("USB KBD: quirk: skip testing device state\n");
 		return 1;
 	}

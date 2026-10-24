@@ -77,7 +77,7 @@ config BACKLIGHT
 
 config VIDEO_PCI_DEFAULT_FB_SIZE
 	hex "Default framebuffer size to use if no drivers request it"
-	default 0x1000000 if X86
+	default 0x1000000 if X86 || VIDEO_XGI
 	default 0x800000 if !X86 && VIDEO_BOCHS
 	default 0x0 if !X86 && !VIDEO_BOCHS
 	help
@@ -346,6 +346,36 @@ config VIDEO_BOCHS_SIZE_Y
 
 	  These two options control the size of the display set up by QEMU.
 	  Typical sizes are 1024 x 768 or 1280 x 1024.
+
+endif
+
+config VIDEO_XGI
+	bool "Enable XGI Volari Z11 (XG27) video support"
+	depends on PCI
+	help
+	  Enable this to drive the XGI Volari Z11 (XG27) PCI Express graphics
+	  chip. U-Boot brings the chip up without a video BIOS and sets a
+	  mode from the xgifb tables on its CRT1 and digital outputs.
+
+	  The "video-mode" environment variable, e.g. xgi:1280x1024-32@60,
+	  selects the mode at boot. Without it the defaults below are used.
+
+if VIDEO_XGI
+
+config VIDEO_XGI_SIZE_X
+	int "Default width of display (X resolution)"
+	default 1024
+
+config VIDEO_XGI_SIZE_Y
+	int "Default height of display (Y resolution)"
+	default 768
+
+config VIDEO_XGI_BPP
+	int "Default bits per pixel"
+	default 16
+	help
+	  Sets the colour depth of the display: 16 or 32. The refresh rate
+	  defaults to 60 Hz.
 
 endif
 

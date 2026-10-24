@@ -1,0 +1,8 @@
+WTPLUG_TC BOARD
+M:	cmp18 <comp18man@gmail.com>
+S:	Maintained
+F:	arch/arm/dts/kirkwood-wtplug-tc.dts
+F:	arch/arm/dts/kirkwood-wtplug-tc-u-boot.dtsi
+F:	board/promwad/wtplug_tc/
+F:	include/configs/wtplug_tc.h
+F:	configs/wtplug_tc_defconfig

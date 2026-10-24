@@ -1,0 +1,12 @@
+if TARGET_WTPLUG_TC
+
+config SYS_BOARD
+	default "wtplug_tc"
+
+config SYS_VENDOR
+	default "promwad"
+
+config SYS_CONFIG_NAME
+	default "wtplug_tc"
+
+endif

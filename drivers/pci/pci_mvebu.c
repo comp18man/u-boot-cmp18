@@ -417,6 +417,8 @@ static int mvebu_pcie_probe(struct udevice *dev)
 	struct mvebu_pcie *pcie = dev_get_plat(dev);
 	struct udevice *ctlr = pci_get_controller(dev);
 	struct pci_controller *hose = dev_get_uclass_priv(ctlr);
+	pci_addr_t io_bus = pcie->io.start;
+	u32 io_skip = 0;
 	u32 reg;
 	int ret;
 
@@ -515,6 +517,24 @@ static int mvebu_pcie_probe(struct udevice *dev)
 		pcie->io.start = 0;
 		pcie->io.end = -1;
 	}
+#else
+	if (resource_size(&pcie->io) &&
+	    !mvebu_mbus_del_window(pcie->io.start, resource_size(&pcie->io))) {
+		if (mvebu_mbus_add_window_remap_by_id(pcie->io_target,
+						      pcie->io_attr,
+						      pcie->io.start,
+						      resource_size(&pcie->io),
+						      0)) {
+			printf("%s: unable to remap mbus window for IO at %08x+%08x\n",
+			       pcie->name, (u32)pcie->io.start,
+			       (unsigned)resource_size(&pcie->io));
+			pcie->io.start = 0;
+			pcie->io.end = -1;
+		} else {
+			io_bus = 0;
+			io_skip = SZ_4K;
+		}
+	}
 #endif
 
 	/* Setup windows and configure host bridge */
@@ -535,8 +555,8 @@ static int mvebu_pcie_probe(struct udevice *dev)
 
 	if (resource_size(&pcie->io)) {
 		pci_set_region(hose->regions + hose->region_count,
-			       pcie->io.start, pcie->io.start,
-			       resource_size(&pcie->io),
+			       io_bus + io_skip, pcie->io.start + io_skip,
+			       resource_size(&pcie->io) - io_skip,
 			       PCI_REGION_IO);
 		hose->region_count++;
 	}
