@@ -1,0 +1,65 @@
+name: promwad-thinclient release
+
+on:
+  push:
+    tags:
+      - 'promwad-thinclient-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabi bc bison flex libssl-dev
+
+      - name: Build
+        run: |
+          v=v$(make -s ubootversion)
+          git fetch --no-tags https://github.com/u-boot/u-boot.git "refs/tags/$v:refs/tags/$v"
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          make wtplug_tc_defconfig
+          make -j$(nproc) CROSS_COMPILE=arm-linux-gnueabi-
+
+      - name: Collect images
+        run: |
+          mkdir out
+          cp u-boot.kwb out/u-boot-wtplug_tc.kwb
+          cd out && sha256sum * > sha256sums
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: out/
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: images
+          path: out
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')
+          notes=
+          if [ "${ref% *}" = tag ]; then
+            notes=$(gh api "repos/$GH_REPO/git/tags/${ref#* }" --jq .message)
+          fi
+          gh release create "$TAG" --verify-tag --notes "$notes" out/*
